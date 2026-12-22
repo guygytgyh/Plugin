@@ -5,6 +5,8 @@
   var timer = null;
 
   function send(activity) {
+    var id = (storage.appId || "").trim();
+    if (activity && id) activity.application_id = id;
     vendetta.metro.common.FluxDispatcher.dispatch({
       type: "LOCAL_ACTIVITY_UPDATE",
       activity: activity,
@@ -58,6 +60,7 @@
     var titleState = React.useState(storage.title || "Too Little, Too Late");
     var textState = React.useState(storage.lrc || "");
     var noteState = React.useState("");
+    var idState = React.useState(storage.appId || "");
     var inputStyle = { color: "#fff", backgroundColor: "#222", borderRadius: 8, padding: 10, marginBottom: 16 };
 
     function button(label, color, onPress) {
@@ -73,6 +76,15 @@
     }
 
     return h(RN.ScrollView, { style: { padding: 16 } },
+      h(RN.Text, { style: { color: "#fff", marginBottom: 12 } }, noteState[0]),
+      h(RN.Text, { style: { color: "#fff", marginBottom: 6 } }, "Application ID (from the Developer Portal)"),
+      h(RN.TextInput, { value: idState[0], keyboardType: "numeric", style: inputStyle,
+        onChangeText: function (text) { idState[1](text); storage.appId = text; } }),
+      button("Test status now", "#248046", function () {
+        stop();
+        send({ name: "Test", type: 0, details: "It works", flags: 1 });
+        noteState[1]("Test sent. Check your profile, then tap Stop.");
+      }),
       h(RN.Text, { style: { color: "#fff", marginBottom: 6 } }, "Song title"),
       h(RN.TextInput, { value: titleState[0], onChangeText: titleState[1], style: inputStyle }),
       h(RN.Text, { style: { color: "#fff", marginBottom: 6 } }, "Paste timed lines, like [0:12.50]text"),
@@ -88,8 +100,7 @@
         noteState[1]("Stopped");
       }),
       button("Lines are late: +1 second", "#4E5058", function () { nudge(1); }),
-      button("Lines are early: -1 second", "#4E5058", function () { nudge(-1); }),
-      h(RN.Text, { style: { color: "#fff" } }, noteState[0])
+      button("Lines are early: -1 second", "#4E5058", function () { nudge(-1); })
     );
   }
 

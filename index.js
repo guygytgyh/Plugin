@@ -55,6 +55,19 @@
     return list.length;
   }
 
+  function report() {
+    var lines = ["v8", "ID entered: " + ((storage.appId || "").trim() ? "yes" : "NO")];
+    ["LocalActivityStore", "SelfPresenceStore"].forEach(function (storeName) {
+      try {
+        var found = vendetta.metro.findByStoreName(storeName).getActivities() || [];
+        lines.push(storeName + ": " + (found.map(function (a) { return a.name; }).join(", ") || "empty"));
+      } catch (e) {
+        lines.push(storeName + " error: " + e);
+      }
+    });
+    return lines.join("\n");
+  }
+
   function Settings() {
     var h = React.createElement;
     var titleState = React.useState(storage.title || "Too Little, Too Late");
@@ -82,8 +95,14 @@
         onChangeText: function (text) { idState[1](text); storage.appId = text; } }),
       button("Test status now", "#248046", function () {
         stop();
-        send({ name: "Test", type: 0, details: "It works", flags: 1 });
-        noteState[1]("Test sent. Check your profile, then tap Stop.");
+        try {
+          send({ name: "Test", type: 0, details: "It works", timestamps: { start: Date.now() }, flags: 1 });
+        } catch (e) {
+          noteState[1]("v8 send error: " + e);
+          return;
+        }
+        noteState[1]("Checking...");
+        setTimeout(function () { noteState[1](report()); }, 1500);
       }),
       h(RN.Text, { style: { color: "#fff", marginBottom: 6 } }, "Song title"),
       h(RN.TextInput, { value: titleState[0], onChangeText: titleState[1], style: inputStyle }),

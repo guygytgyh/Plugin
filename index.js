@@ -65,7 +65,7 @@
       send({ name: title || "Music", type: 2, details: list[i++ % list.length].slice(0, 128), timestamps: { start: began }, flags: 1 });
     }
     next();
-    timer = setInterval(next, 30000);
+    timer = setInterval(next, Math.max(5, Number(storage.speed) || 30) * 1000);
     return list.length;
   }
 
@@ -89,6 +89,8 @@
     var noteState = React.useState("");
     var idState = React.useState(storage.appId || "");
     var loopState = React.useState(storage.loop || "");
+    var speedState = React.useState(storage.speed || "5");
+    if (!storage.speed) storage.speed = "5";
     var inputStyle = { color: "#fff", backgroundColor: "#222", borderRadius: 8, padding: 10, marginBottom: 16 };
 
     function button(label, color, onPress) {
@@ -119,7 +121,10 @@
         noteState[1]("Checking...");
         setTimeout(function () { noteState[1](report()); }, 1500);
       }),
-      h(RN.Text, { style: { color: "#fff", marginBottom: 6 } }, "Loop: one phrase per line, swaps every 30s"),
+      h(RN.Text, { style: { color: "#fff", marginBottom: 6 } }, "Seconds per frame (5 or more)"),
+      h(RN.TextInput, { value: speedState[0], keyboardType: "numeric", style: inputStyle,
+        onChangeText: function (text) { speedState[1](text); storage.speed = text; } }),
+      h(RN.Text, { style: { color: "#fff", marginBottom: 6 } }, "Loop: one frame per line"),
       h(RN.TextInput, { value: loopState[0], multiline: true, style: inputStyle,
         onChangeText: function (text) { loopState[1](text); storage.loop = text; } }),
       button("Start loop", "#248046", function () {

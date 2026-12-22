@@ -55,6 +55,20 @@
     return list.length;
   }
 
+  function loop(title, text) {
+    stop();
+    var list = (text || "").split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    if (!list.length) return 0;
+    var began = Date.now();
+    var i = 0;
+    function next() {
+      send({ name: title || "Music", type: 2, details: list[i++ % list.length].slice(0, 128), timestamps: { start: began }, flags: 1 });
+    }
+    next();
+    timer = setInterval(next, 30000);
+    return list.length;
+  }
+
   function report() {
     var lines = ["v8", "ID entered: " + ((storage.appId || "").trim() ? "yes" : "NO")];
     ["LocalActivityStore", "SelfPresenceStore"].forEach(function (storeName) {
@@ -74,6 +88,7 @@
     var textState = React.useState(storage.lrc || "");
     var noteState = React.useState("");
     var idState = React.useState(storage.appId || "");
+    var loopState = React.useState(storage.loop || "");
     var inputStyle = { color: "#fff", backgroundColor: "#222", borderRadius: 8, padding: 10, marginBottom: 16 };
 
     function button(label, color, onPress) {
@@ -103,6 +118,13 @@
         }
         noteState[1]("Checking...");
         setTimeout(function () { noteState[1](report()); }, 1500);
+      }),
+      h(RN.Text, { style: { color: "#fff", marginBottom: 6 } }, "Loop: one phrase per line, swaps every 30s"),
+      h(RN.TextInput, { value: loopState[0], multiline: true, style: inputStyle,
+        onChangeText: function (text) { loopState[1](text); storage.loop = text; } }),
+      button("Start loop", "#248046", function () {
+        var count = loop(titleState[0], loopState[0]);
+        noteState[1](count ? "Looping " + count + " phrases" : "Type at least one phrase");
       }),
       h(RN.Text, { style: { color: "#fff", marginBottom: 6 } }, "Song title"),
       h(RN.TextInput, { value: titleState[0], onChangeText: titleState[1], style: inputStyle }),
